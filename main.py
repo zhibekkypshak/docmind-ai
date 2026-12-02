@@ -1,24 +1,22 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI()
+
 
 class DocumentCreate(BaseModel):
     filename: str = Field(min_length=1)
     file_size_kb: int = Field(gt=0)
 
-documents = {
-    1: {
-        "id": 1,
-        "filename": "lecture.pdf",
-        "file_size_kb": 2048
-    },
-    2: {
-        "id": 2,
-        "filename": "report.docx",
-        "file_size_kb": 512
-    }
-}
+    @field_validator("filename")
+    @classmethod
+    def validate_filename(cls, filename: str) -> str:
+        name, dot, extension = filename.rpartition(".")
+
+        if not dot or not name.strip() or extension.lower() not in {"pdf", "docx"}:
+            raise ValueError("The file must have a name before the .pdf or .docx extension.")
+
+        return filename
 
 
 @app.get("/")
